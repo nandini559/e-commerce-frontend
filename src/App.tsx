@@ -1,7 +1,8 @@
 
-import { useState } from "react";
-import { products } from "./data/products";
-import type { Product } from "./data/products";
+import { useState, useEffect } from "react";
+import type { Product } from "./services/productService";
+import { getProducts } from "./services/productService";
+
 import Navbar from "./components/navbar";
 import ProductList from "./components/productList";
 
@@ -15,8 +16,40 @@ const categories = [
 
 function App() {
   const [selectedCategory, setSelectedCategory] = useState("All Bags");
+
   const [cart, setCart] = useState<Product[]>([]);
 
+  // Products from backend
+  const [products, setProducts] = useState<Product[]>([]);
+
+  // Loading state
+  const [loading, setLoading] = useState(true);
+
+  // Error state
+  const [error, setError] = useState("");
+
+  // Fetch products from backend
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+
+        const data = await getProducts();
+
+        setProducts(data);
+        setError("");
+      } catch (err) {
+        console.error("Error fetching products:", err);
+        setError("Unable to load products. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  // Category filtering
   const filteredProducts =
     selectedCategory === "All Bags"
       ? products
@@ -24,6 +57,7 @@ function App() {
         (product) => product.category === selectedCategory
       );
 
+  // Add to cart
   const handleAddToCart = (product: Product) => {
     setCart((previousCart) => [...previousCart, product]);
   };
@@ -33,6 +67,7 @@ function App() {
       <Navbar cartCount={cart.length} />
 
       <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
+
         <div className="mb-10">
           <p className="mb-3 text-xs uppercase tracking-[0.3em] text-stone-500">
             Designed for everyday elegance
@@ -63,20 +98,40 @@ function App() {
           ))}
         </div>
 
-        <div className="mb-6 flex items-center justify-between">
-          <p className="text-sm text-stone-500">
-            {filteredProducts.length} Products
+        {/* Loading */}
+        {loading && (
+          <p className="py-10 text-center text-stone-500">
+            Loading products...
           </p>
+        )}
 
-          <p className="text-xs text-stone-500">
-            Our Collection
+        {/* Error */}
+        {!loading && error && (
+          <p className="py-10 text-center text-red-500">
+            {error}
           </p>
-        </div>
+        )}
 
-        <ProductList
-          products={filteredProducts}
-          onAddToCart={handleAddToCart}
-        />
+        {/* Products */}
+        {!loading && !error && (
+          <>
+            <div className="mb-6 flex items-center justify-between">
+              <p className="text-sm text-stone-500">
+                {filteredProducts.length} Products
+              </p>
+
+              <p className="text-xs text-stone-500">
+                Our Collection
+              </p>
+            </div>
+
+            <ProductList
+              products={filteredProducts}
+              onAddToCart={handleAddToCart}
+            />
+          </>
+        )}
+
       </main>
     </div>
   );

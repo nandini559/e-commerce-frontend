@@ -1,7 +1,6 @@
 
 import { ShoppingBag } from "lucide-react";
-import type { Product } from "../data/products";
-
+import type { Product } from "../services/productService";
 interface ProductCardProps {
     product: Product;
     onAddToCart: (product: Product) => void;
